@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: mpi-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mpidb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mpidb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mpi-net
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
+    container_name: mpi-elasticsearch
+
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+
+    ports:
+      - "9200:9200"
+
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+
+    networks:
+      - mpi-net
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mpi-api
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/mpidb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - mpi-net
+
+volumes:
+  pgdata:
+  elasticsearch-data:
+
+networks:
+  mpi-net:
+    driver: bridge
