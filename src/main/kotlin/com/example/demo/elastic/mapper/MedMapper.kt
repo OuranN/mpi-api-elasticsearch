@@ -10,7 +10,6 @@ object MedMapper {
         return MedDocument(
             id = med.med_id!!,
             activeIngredient = med.active_ingredient,
-            description = med.description,
             desprescription = med.desprescription
         )
     }

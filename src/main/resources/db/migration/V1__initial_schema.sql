@@ -3,28 +3,27 @@ CREATE TABLE users (
     user_name VARCHAR(60) NOT NULL,
     occupation VARCHAR(60),
     birth_date DATE,
-    beta_tester BOOLEAN NOT NULL DEFAULT FALSE --remover quando criar as roles de usuario?
+    beta_tester BOOLEAN NOT NULL DEFAULT FALSE,
+    favorite_med_ids BIGINT[] NOT NULL DEFAULT '{}'
 
 );
 
-
 CREATE TABLE meds (
     med_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    active_ingredient VARCHAR(60) NOT NULL,
-    description TEXT,
+    active_ingredient VARCHAR(120) NOT NULL UNIQUE,
     desprescription TEXT
 );
 
 
 CREATE TABLE classes (
     class_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    description TEXT NOT NULL --varchar?
+    description VARCHAR(100) NOT NULL UNIQUE
 );
 
 
 CREATE TABLE clinical_conditions_to_avoid (
     condition_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    critical_level SMALLINT NOT NULL, -- tem alguma delimitacao? 1 a 10?
+    critical_level SMALLINT NOT NULL,
     description_condition TEXT NOT NULL,
     title_condition VARCHAR(60) NOT NULL,
     exception_condition TEXT
@@ -33,24 +32,26 @@ CREATE TABLE clinical_conditions_to_avoid (
 CREATE TABLE commercial_names (
     commercial_names_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     med_id BIGINT NOT NULL,
-    commercial_name VARCHAR(60) NOT NULL,
+    commercial_name VARCHAR(100) NOT NULL,
 
     UNIQUE(med_id, commercial_name),
     CONSTRAINT fk_commercial_names_med
         FOREIGN KEY (med_id)
         REFERENCES meds (med_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE med_references (
     reference_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     med_id BIGINT NOT NULL,
-    reference_title VARCHAR(60) NOT NULL,
-    reference_url VARCHAR(255) NOT NULL,
+    reference_title TEXT NOT NULL,
+    reference_url TEXT NOT NULL,
 
     UNIQUE(med_id, reference_url),
     CONSTRAINT fk_reference_med
         FOREIGN KEY (med_id)
         REFERENCES meds (med_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE alternative_therapies (
@@ -63,34 +64,23 @@ CREATE TABLE alternative_therapies (
     CONSTRAINT fk_alternative_med
         FOREIGN KEY (med_id)
         REFERENCES meds (med_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE monitored_parameters (
     monitored_parameter_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     med_id BIGINT NOT NULL,
+    title VARCHAR(80), --Não aparece no schema
     monitor_description TEXT NOT NULL,
 
     CONSTRAINT fk_parameter_med
         FOREIGN KEY (med_id)
         REFERENCES meds (med_id)
+        ON DELETE CASCADE
 );
 
 
 -- Relacionamentos entre tabelas
-CREATE TABLE favorites (
-    user_id BIGINT NOT NULL,
-    med_id BIGINT NOT NULL,
-
-    PRIMARY KEY (user_id, med_id),
-
-    CONSTRAINT fk_favorites_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(user_id),
-
-    CONSTRAINT fk_favorites_med
-        FOREIGN KEY (med_id)
-        REFERENCES meds(med_id)
-);
 
 CREATE TABLE meds_classes (
     med_id BIGINT NOT NULL,
@@ -107,17 +97,17 @@ CREATE TABLE meds_classes (
         REFERENCES classes(class_id)
 );
 
-CREATE TABLE conditions_avoid_med (
+CREATE TABLE med_conditions_avoid (
     condition_id BIGINT NOT NULL,
     med_id BIGINT NOT NULL,
 
     PRIMARY KEY (condition_id, med_id),
 
-    CONSTRAINT fk_condition_med_condition
+    CONSTRAINT fk_med_conditions_avoid_condition
         FOREIGN KEY (condition_id)
         REFERENCES clinical_conditions_to_avoid(condition_id),
 
-    CONSTRAINT fk_condition_med_med
+    CONSTRAINT fk_med_conditions_avoid_med
         FOREIGN KEY (med_id)
         REFERENCES meds(med_id)
 );
@@ -126,15 +116,12 @@ CREATE TABLE app_reports (
     report_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id BIGINT,
     med_id BIGINT,
-
     error_type VARCHAR(60) NOT NULL,
-
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_report_user
         FOREIGN KEY (user_id)
         REFERENCES users(user_id),
-
 
     CONSTRAINT fk_report_med
         FOREIGN KEY (med_id)

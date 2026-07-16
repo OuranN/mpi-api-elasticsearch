@@ -12,7 +12,5 @@ class Med(
 
     val active_ingredient: String,
 
-    val description: String,
-
     val desprescription: String,
 ){}
