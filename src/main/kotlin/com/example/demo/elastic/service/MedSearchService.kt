@@ -28,7 +28,7 @@ class MedSearchService(private val elasticClient: ElasticsearchClient) {
                         query.multiMatch { multiMatch  ->
                             multiMatch
                                 .query(text)
-                                .fields("activeIngredient^2", "description^1",) // campos onde será feita a busca do text, o ^ é o peso do campo para a busca
+                                .fields("activeIngredient^2", "desprescription^1",) // campos onde será feita a busca do text, o ^ é o peso do campo para a busca
                                 .fuzziness("AUTO") // permitir erros de digitação 
                         }
                     }
